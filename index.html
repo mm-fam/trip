@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
@@ -44,15 +44,17 @@
  <div class="bar">
   <div class="wrap">
    <a class="home" href="#trip">Family <i>trip</i></a>
+   <button type="button" class="mebtn" id="mebtn" aria-label="Change who you are">Who are you?</button>
    <div class="srch">
     <input id="q" type="search" placeholder="Search the trip" autocomplete="off" aria-label="Search the trip">
     <div id="results" role="listbox"></div>
    </div>
-   <span class="who-label">Show me:</span>
-   <div class="people" id="people"></div>
+   <div class="people" id="people" hidden></div>
   </div>
  </div>
  <main id="app"></main>
+ <nav id="tabs" class="tabs" aria-label="Sections"><a href="#trip" data-tab="trip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a href="#votes" data-tab="votes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg><span>Votes</span><i class="badge" hidden></i></a><a href="#pack" data-tab="pack"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12h16"/></svg><span>Pack</span></a><a href="#days" data-tab="days"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Days</span></a><a href="#explore" data-tab="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Explore</span></a></nav>
+
  <footer><div class="wrap">
   <p id="footnote"></p>
   <p id="savemode"></p>
@@ -62,6 +64,6 @@
 </div>
 <p id="loading" style="text-align:center;padding:40px;font-family:sans-serif">Loading…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

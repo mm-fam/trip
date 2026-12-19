@@ -164,3 +164,29 @@ dialog.lb button{display:block;margin:10px auto 0;background:var(--gold);color:#
 .gate .err{color:#ffd1d7;min-height:24px;margin-top:10px;font-weight:800}
 .busy{opacity:.6;pointer-events:none}
 .linkbtn{background:none;border:0;color:var(--soft);text-decoration:underline;font:inherit;cursor:pointer;padding:10px 0;min-height:44px}
+
+/* app shell: compact top bar, bottom tabs */
+.bar .wrap{gap:8px}
+.mebtn{margin-left:auto;border:0;border-radius:999px;padding:10px 14px;min-height:44px;font:800 14px "Nunito Sans",sans-serif;background:var(--gold);color:#fff;cursor:pointer}
+.bar .people{width:100%}
+@media(max-width:700px){.srch{order:3;flex-basis:100%}}
+#shell main{padding-bottom:84px}
+#shell footer{padding-bottom:110px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--night);border-top:3px solid var(--gold);padding:6px 4px max(8px,env(safe-area-inset-bottom))}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;color:#cfe3d8;text-decoration:none;font:800 12px "Nunito Sans",sans-serif;border-radius:12px}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:#fff;background:rgba(255,255,255,.1)}
+.tabs a[aria-current=page] svg{stroke:#ff8a98}
+.badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#fff;font:800 12px/20px "Nunito Sans",sans-serif;font-style:normal;text-align:center;padding:0 5px}
+@media(min-width:900px){.tabs{left:50%;right:auto;transform:translateX(-50%);width:560px;bottom:12px;border-radius:20px;border:3px solid var(--gold)}}
+.mt{margin-top:26px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;border-top:6px solid var(--gold)}
+.stat:nth-child(2){border-top-color:var(--green)}.stat:nth-child(3){border-top-color:var(--sea)}
+.stat b{display:block;font:700 26px/1.1 Fredoka,sans-serif}
+.stat span{font-size:13px;color:var(--soft);font-weight:800}
+.stat .prog{margin:8px 0 0}
+.picker{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;text-align:center}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.pick button{min-height:56px;border:0;border-radius:14px;background:var(--gold);color:#fff;font:700 20px Fredoka,sans-serif;cursor:pointer}
+.pick button:nth-child(2n){background:var(--green)}
