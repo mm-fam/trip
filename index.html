@@ -25,14 +25,15 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
  <form id="gateform" autocomplete="off">
   <h1>Our family trip</h1>
   <p>Enter the family passcode.</p>
-  <input id="pass" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Family passcode" placeholder="Passcode">
+  <input id="pass" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Family passcode" placeholder="Passcode">
+  <p class="small">No need for dashes or capitals.</p>
   <button type="submit">Open</button>
   <p class="err" id="gateerr" role="alert"></p>
  </form>
@@ -59,6 +60,6 @@
 </div>
 <p id="loading" style="text-align:center;padding:40px;font-family:sans-serif">Loading…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
