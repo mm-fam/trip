@@ -1,16 +1,17 @@
+[hidden]{display:none!important}
 :root{color-scheme:light dark;
---bg:light-dark(#fffdf8,#0a1430);
---ink:light-dark(#14213d,#f3f1ea);
---soft:light-dark(#5b6478,#b5bdd3);
+--bg:light-dark(#fffdf8,#08261b);
+--ink:light-dark(#16261e,#f3f1ea);
+--soft:light-dark(#5b6b62,#b9cfc4);
 --night:#0b3a28;
 --red:light-dark(#c8102e,#ff4d5e);
 --green:light-dark(#11663f,#3fbf7f);
 --gold:#d62839;
 --pink:#ffd1d7;
 --sea:light-dark(#1f6f50,#5fc59a);
---card:light-dark(#ffffff,#13204a);
---wash:light-dark(#f6f1e4,#0f1a3e);
---line:light-dark(#e6dfcd,#26356a)}
+--card:light-dark(#ffffff,#0f3526);
+--wash:light-dark(#f4efe4,#0c2e21);
+--line:light-dark(#e6dfcd,#23503d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}

@@ -53,8 +53,9 @@ $('gateform').addEventListener('submit', e => {
   e.preventDefault();
   if (!$('pass').value.trim()) { $('gateerr').textContent = 'Type the family passcode first.'; return; }
   $('gateerr').textContent = ''; gateBusy('Checking…');
-  api('login', { passcode: $('pass').value }).then(r => {
-    store.set('tripToken', r.token); start();
+  api('login', { passcode: $('pass').value }, 45000).then(r => {
+    store.set('tripToken', r.token);
+    if (r.content) opened(r); else start();
   }, err => { gateBusy(''); $('gateerr').textContent = err.message; });
 });
 $('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); location.hash = ''; showGate(''); });
@@ -255,21 +256,25 @@ q.addEventListener('keydown', e => {
 function start() {
   if (!store.get('tripToken')) { showGate(''); return; }
   if ($('gate').hidden) $('loading').hidden = false; else gateBusy('Opening the trip…');
-  api('load', null, 45000).then(r => {
+  api('load', null, 45000).then(opened, err => {
+    gateBusy('');
+    if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); return; }
+    if (!$('gate').hidden) { $('gateerr').textContent = err.message; return; }
+    showGate(err.message);
+  });
+}
+function opened(r) {
+  {
     C = r.content; U = C.ui; applyState(r.state);
     document.querySelector('.home').innerHTML = esc(U.brand[0]) + ' <i>' + esc(U.brand[1]) + '</i>';
     $('footnote').textContent = U.footer;
     NAME = Object.fromEntries(C.people); ALL = C.people.map(p => p[0]);
     const m = store.get('tripMe'); me = NAME[m] ? m : 'all';
     gateBusy(''); $('gate').hidden = true; $('loading').hidden = true; $('shell').hidden = false;
+    scrollTo(0, 0);
     buildIndex(); drawPeople(); render(); note('Votes and ticks are shared with the family.');
     if (!store.get('tripPoster')) api('poster').then(p => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.poster)) { store.set('tripPoster', p.poster); if ((location.hash || '#trip') === '#trip') rerender(); } }, () => {});
-  }, err => {
-    gateBusy('');
-    if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); return; }
-    if (!$('gate').hidden) { $('gateerr').textContent = err.message; return; }
-    showGate(err.message);
-  });
+  }
 }
 setInterval(() => {
   if (!C || document.hidden || document.querySelector('input:focus')) return;
