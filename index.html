@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Murello Trip</title>
-<meta name="theme-color" content="#0d1b3d">
+<meta name="theme-color" content="#0b3a28">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Murello Trip">
@@ -25,15 +25,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
+ <svg class="lights" viewBox="0 0 400 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q50 30 100 6 T200 6 T300 6 T400 6" stroke="#1d5a40" stroke-width="2" fill="none"/><g id="gatebulbs"></g></svg>
  <form id="gateform" autocomplete="off">
-  <h1>Our family trip</h1>
+  <img class="face" src="icon-512.png?v=1" alt="" width="150" height="150">
+  <h1>The Murello Family</h1>
   <p>Enter the family passcode.</p>
   <input id="pass" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Family passcode" placeholder="Passcode">
-  <p class="small">No need for dashes or capitals.</p>
+  <p class="hint">No need for dashes or capitals.</p>
   <button type="submit">Open</button>
   <p class="err" id="gateerr" role="alert"></p>
  </form>
@@ -60,6 +62,6 @@
 </div>
 <p id="loading" style="text-align:center;padding:40px;font-family:sans-serif">Loading…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

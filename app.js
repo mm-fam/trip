@@ -24,6 +24,16 @@ function api(action, body) {
 }
 
 /* ---------- passcode gate ---------- */
+(function () {
+  const g = $('gatebulbs'); if (!g) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  for (let i = 0; i < 12; i++) {
+    const x = 16 + i * 33, y = 6 + 18 * Math.sin(Math.PI * ((x % 100) / 100));
+    const e = document.createElementNS(ns, 'ellipse');
+    e.setAttribute('cx', x.toFixed(0)); e.setAttribute('cy', (y + 6).toFixed(0)); e.setAttribute('rx', '5'); e.setAttribute('ry', '7');
+    e.setAttribute('fill', ['#ff4d5e', '#3fbf7f', '#ffffff'][i % 3]); g.appendChild(e);
+  }
+})();
 function showGate(msg) {
   $('loading').hidden = true; $('shell').hidden = true; $('gate').hidden = false;
   $('gateerr').textContent = msg || ''; $('pass').value = ''; $('pass').focus();
@@ -100,10 +110,10 @@ document.addEventListener('change', e => { const c = e.target.closest('.check in
 /* ---------- views ---------- */
 const app = $('app');
 function lights() {
-  return `<svg class="lights" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q150 30 300 6 T600 6 T900 6 T1200 6" stroke="#2c3a66" stroke-width="2" fill="none"/>${Array.from({ length: 24 }, (_, i) => { const x = 25 + i * 48.6; const y = 6 + 18 * Math.sin(Math.PI * ((x % 300) / 300)); const c = ['#ff4d5e', '#3fbf7f', '#f6c343', '#5aa7ee'][i % 4]; return `<ellipse cx="${x.toFixed(0)}" cy="${(y + 6).toFixed(0)}" rx="5" ry="7" fill="${c}"/>`; }).join('')}</svg>`;
+  return `<svg class="lights" viewBox="0 0 1200 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 Q150 30 300 6 T600 6 T900 6 T1200 6" stroke="#2c3a66" stroke-width="2" fill="none"/>${Array.from({ length: 24 }, (_, i) => { const x = 25 + i * 48.6; const y = 6 + 18 * Math.sin(Math.PI * ((x % 300) / 300)); const c = ['#ff4d5e', '#3fbf7f', '#ffffff'][i % 3]; return `<ellipse cx="${x.toFixed(0)}" cy="${(y + 6).toFixed(0)}" rx="5" ry="7" fill="${c}"/>`; }).join('')}</svg>`;
 }
 function fireworks() {
-  return `<svg class="fw" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[90, 70, '#f6c343', 34], [300, 40, '#ff4d5e', 24], [200, 330, '#3fbf7f', 22]].map(([x, y, c, r]) => Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7; return `<line x1="${x + Math.cos(a) * r * .3}" y1="${y + Math.sin(a) * r * .3}" x2="${x + Math.cos(a) * r}" y2="${y + Math.sin(a) * r}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`; }).join('')).join('')}</svg>`;
+  return `<svg class="fw" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${[[90, 70, '#ffffff', 34], [300, 40, '#ff4d5e', 24], [200, 330, '#3fbf7f', 22]].map(([x, y, c, r]) => Array.from({ length: 14 }, (_, i) => { const a = i * Math.PI / 7; return `<line x1="${x + Math.cos(a) * r * .3}" y1="${y + Math.sin(a) * r * .3}" x2="${x + Math.cos(a) * r}" y2="${y + Math.sin(a) * r}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`; }).join('')).join('')}</svg>`;
 }
 function home() {
   const vOpen = d => (d.polls || []).filter(p => me === 'all' || !S.votes[p + '|' + me]).length;
@@ -132,7 +142,7 @@ function home() {
   </div></section>`;
 }
 const vhead = (title, sub, c) => `<div class="vhead" style="--c:${c || 'var(--red)'}"><div class="wrap"><a class="back" href="#trip">← All days</a><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
-const COLORS = { fly: 'var(--gold)', embark: 'var(--red)', sea: 'var(--sea)', port: 'var(--green)', nye: '#8f6bd6', home: 'var(--gold)' };
+const COLORS = { fly: 'var(--red)', embark: 'var(--gold)', sea: 'var(--sea)', port: 'var(--green)', nye: '#b8c4cc', home: 'var(--red)' };
 function dayView(id) {
   const i = C.days.findIndex(d => d.id === id); if (i < 0) return home();
   const d = C.days[i], pr = C.days[i - 1], nx = C.days[i + 1];
@@ -156,7 +166,7 @@ function packView() {
   <p>${esc(U.packIntro)}</p>
   <div class="lists">${C.pack.map(g => checkList(g.h, g.items.map(([txt, w], i) => ({ txt, w, due: '', i })), it => p ? `pack|${p}|${g.h.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12)}-${it.i}` : null)).join('')}</div></div></section>`;
 }
-function votesView() { return vhead('Family votes', me === 'all' ? 'Tap your name at the top, then vote.' : `Voting as ${esc(NAME[me])}.`, 'var(--gold)') + `<section><div class="wrap">${Object.keys(C.polls).map(p => pollHTML(p, true)).join('')}</div></section>`; }
+function votesView() { return vhead('Family votes', me === 'all' ? 'Tap your name at the top, then vote.' : `Voting as ${esc(NAME[me])}.`, 'var(--red)') + `<section><div class="wrap">${Object.keys(C.polls).map(p => pollHTML(p, true)).join('')}</div></section>`; }
 function menusView() {
   return vhead('Dinner menus', esc(U.menusSub), 'var(--red)') + `<section><div class="wrap">
   ${C.menus.map((r, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(r.name)}</summary><div class="in"><p>${esc(r.about)}</p>${r.nights.map(n => `<div class="menu panel" style="margin-bottom:10px"><h3>${esc(n.n)}</h3><h4>Starters</h4><p>${esc(n.apps)}</p><h4>Soups and salads</h4><p>${esc(n.soup)}</p><h4>Mains</h4><p>${esc(n.mains)}</p>${n.dess ? `<h4>Desserts</h4><p>${esc(n.dess)}</p>` : ''}<h4>Kids' menu</h4><p>${esc(n.kids)}</p></div>`).join('')}</div></details>`).join('')}
