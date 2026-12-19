@@ -4,20 +4,27 @@
 const API_URL = (window.TRIP_CONFIG || {}).API_URL;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Falls back to memory when a browser blocks storage, so signing in still works for this visit.
+const mem = {};
 const store = {
-  get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
-  del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  get: k => { try { const v = localStorage.getItem(k); return v === null ? (mem[k] || null) : v; } catch (e) { return mem[k] || null; } },
+  set: (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { delete mem[k]; try { localStorage.removeItem(k); } catch (e) {} }
 };
 
-function api(action, body) {
+function api(action, body, waitMs) {
   if (!API_URL) return Promise.reject(new Error('The page is not connected to its backend yet.'));
+  const ctrl = window.AbortController ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), waitMs || 30000) : null;
   return fetch(API_URL, {
+    signal: ctrl ? ctrl.signal : undefined,
     method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(Object.assign({ action: action, token: store.get('tripToken') || '' }, body || {})),
     cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'
-  }).then(r => r.json(), () => { throw new Error('Could not connect. Check your signal and try again.'); })
+  }).then(r => r.json().catch(() => { throw new Error('The trip server sent back something unexpected. Try again in a minute.'); }),
+    e => { throw new Error(e && e.name === 'AbortError' ? 'The trip server is taking too long. Try again in a minute.' : 'Could not connect. Check your signal and try again.'); })
     .then(j => {
+      if (timer) clearTimeout(timer);
       if (!j || !j.ok) { const e = new Error((j && j.error) || 'Something went wrong.'); e.auth = !!(j && j.auth); throw e; }
       return j;
     });
@@ -38,12 +45,17 @@ function showGate(msg) {
   $('loading').hidden = true; $('shell').hidden = true; $('gate').hidden = false;
   $('gateerr').textContent = msg || ''; $('pass').value = ''; $('pass').focus();
 }
+function gateBusy(msg) {
+  const f = $('gateform'), b = f.querySelector('button');
+  f.classList.toggle('busy', !!msg); b.textContent = msg || 'Open';
+}
 $('gateform').addEventListener('submit', e => {
   e.preventDefault();
-  const f = $('gateform'); f.classList.add('busy'); $('gateerr').textContent = '';
+  if (!$('pass').value.trim()) { $('gateerr').textContent = 'Type the family passcode first.'; return; }
+  $('gateerr').textContent = ''; gateBusy('Checking…');
   api('login', { passcode: $('pass').value }).then(r => {
-    store.set('tripToken', r.token); f.classList.remove('busy'); start();
-  }, err => { f.classList.remove('busy'); $('gateerr').textContent = err.message; });
+    store.set('tripToken', r.token); start();
+  }, err => { gateBusy(''); $('gateerr').textContent = err.message; });
 });
 $('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); location.hash = ''; showGate(''); });
 
@@ -242,17 +254,22 @@ q.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 function start() {
   if (!store.get('tripToken')) { showGate(''); return; }
-  $('loading').hidden = false;
-  api('load').then(r => {
+  if ($('gate').hidden) $('loading').hidden = false; else gateBusy('Opening the trip…');
+  api('load', null, 45000).then(r => {
     C = r.content; U = C.ui; applyState(r.state);
     document.querySelector('.home').innerHTML = esc(U.brand[0]) + ' <i>' + esc(U.brand[1]) + '</i>';
     $('footnote').textContent = U.footer;
     NAME = Object.fromEntries(C.people); ALL = C.people.map(p => p[0]);
     const m = store.get('tripMe'); me = NAME[m] ? m : 'all';
-    $('gate').hidden = true; $('loading').hidden = true; $('shell').hidden = false;
+    gateBusy(''); $('gate').hidden = true; $('loading').hidden = true; $('shell').hidden = false;
     buildIndex(); drawPeople(); render(); note('Votes and ticks are shared with the family.');
     if (!store.get('tripPoster')) api('poster').then(p => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.poster)) { store.set('tripPoster', p.poster); if ((location.hash || '#trip') === '#trip') rerender(); } }, () => {});
-  }, err => { if (err.auth) { store.del('tripToken'); showGate(''); } else { $('loading').textContent = err.message; } });
+  }, err => {
+    gateBusy('');
+    if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); return; }
+    if (!$('gate').hidden) { $('gateerr').textContent = err.message; return; }
+    showGate(err.message);
+  });
 }
 setInterval(() => {
   if (!C || document.hidden || document.querySelector('input:focus')) return;
