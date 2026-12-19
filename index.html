@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Family trip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=1">
+</head>
+<body>
+<div id="gate" class="gate" hidden>
+ <form id="gateform" autocomplete="off">
+  <h1>Our family trip</h1>
+  <p>Enter the family passcode.</p>
+  <input id="pass" type="password" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Family passcode" placeholder="Passcode">
+  <button type="submit">Open</button>
+  <p class="err" id="gateerr" role="alert"></p>
+ </form>
+</div>
+<div id="shell" hidden>
+ <div class="bar">
+  <div class="wrap">
+   <a class="home" href="#trip">Family <i>trip</i></a>
+   <div class="srch">
+    <input id="q" type="search" placeholder="Search the trip" autocomplete="off" aria-label="Search the trip">
+    <div id="results" role="listbox"></div>
+   </div>
+   <span class="who-label">Show me:</span>
+   <div class="people" id="people"></div>
+  </div>
+ </div>
+ <main id="app"></main>
+ <footer><div class="wrap">
+  <p id="footnote"></p>
+  <p id="savemode"></p>
+  <p><button type="button" id="lock" class="linkbtn">Lock this phone</button></p>
+ </div></footer>
+ <dialog class="lb" id="lb"><img id="lbimg" alt="Our family Christmas cruise poster"><button type="button" id="lbclose">Close</button></dialog>
+</div>
+<p id="loading" style="text-align:center;padding:40px;font-family:sans-serif">Loading…</p>
+<script src="config.js"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
