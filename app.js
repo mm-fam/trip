@@ -61,7 +61,14 @@ $('gateform').addEventListener('submit', e => {
 $('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); store.del('tripMe'); location.hash = ''; showGate(''); });
 
 /* ---------- state ---------- */
-let C = null, U = {}, NAME = {}, ALL = [], S = { votes: {}, ticks: {} };
+let C = null, U = {}, NAME = {}, ALL = [], S = { votes: {}, ticks: {}, ideas: [] };
+const DRAFT = { kind: 'vote', q: '', o: ['', '', '', ''] };
+const PARENT = () => me === 'dad' || me === 'mom';
+function POLLS() {
+  const all = Object.assign({}, C.polls);
+  (S.ideas || []).forEach(i => { if (i.kind === 'vote' && i.status === 'live' && i.opts.length >= 2) all['u' + i.id] = { q: i.q, by: i.person, opts: i.opts.map((o, n) => ['o' + (n + 1), o, '']) }; });
+  return all;
+}
 let me = 'all';
 const forMe = w => me === 'all' || w.includes(me);
 function whoTxt(w) {
@@ -71,7 +78,7 @@ function whoTxt(w) {
   return w.map(x => NAME[x] || '').join(' and ');
 }
 function note(t) { $('savemode').textContent = t; }
-function applyState(st) { if (st && st.votes && st.ticks) { S = { votes: st.votes, ticks: st.ticks }; } }
+function applyState(st) { if (st && st.votes && st.ticks) { S = { votes: st.votes, ticks: st.ticks, ideas: Array.isArray(st.ideas) ? st.ideas : [] }; } }
 function handleErr(err) { if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); } else note(err.message + ' Your last change may not have saved.'); }
 function setVote(poll, person, choice) {
   S.votes[poll + '|' + person] = choice || undefined; rerender();
@@ -96,13 +103,13 @@ $('mebtn').addEventListener('click', () => { $('people').hidden = !$('people').h
 /* ---------- pieces ---------- */
 const steps = a => `<ol class="steps">${a.map(([t, s]) => `<li><span class="t">${esc(t)}</span><span>${esc(s)}</span></li>`).join('')}</ol>`;
 function pollHTML(id, showDay) {
-  const p = C.polls[id]; const day = C.days.find(d => d.id === p.day);
+  const p = POLLS()[id]; if (!p) return ''; const day = C.days.find(d => d.id === p.day);
   const counts = {};
   ALL.forEach(x => { const c = S.votes[id + '|' + x]; if (c) (counts[c] = counts[c] || []).push(x); });
   const total = Object.values(counts).reduce((a, b) => a + b.length, 0);
   const mine = me !== 'all' ? S.votes[id + '|' + me] : null;
   const show = !!mine;
-  return `<div class="poll" data-poll="${esc(id)}"><h3>${esc(p.q)}</h3><div class="when">${showDay ? (day ? `<a href="#day-${day.id}">${day.dow} ${day.d} · ${esc(day.title)}</a> · ` : 'Any day · ') : ''}${total} of ${ALL.length} voted</div>
+  return `<div class="poll" data-poll="${esc(id)}"><h3>${esc(p.q)}</h3><div class="when">${showDay ? (day ? `<a href="#day-${day.id}">${day.dow} ${day.d} · ${esc(day.title)}</a> · ` : p.by ? `Suggested by ${esc(NAME[p.by] || '')} · ` : 'Any day · ') : ''}${total} of ${ALL.length} voted</div>
   ${p.opts.map(([k, l, s]) => { const v = show ? (counts[k] || []) : []; return `<button type="button" class="opt" data-opt="${esc(k)}" aria-pressed="${mine === k}"><i class="bar2" style="width:${show && total ? 100 * v.length / ALL.length : 0}%"></i><span>${esc(l)}${s ? `<small>${esc(s)}</small>` : ''}${v.length ? `<span class="voters">${v.map(x => esc(NAME[x])).join(', ')}</span>` : ''}</span><span class="n">${v.length || ''}</span></button>`; }).join('')}
   <div class="status">${me === 'all' ? 'Tap your name at the top to vote.' : show ? `Voting as ${esc(NAME[me])}. Tap your pick again to take it back.` : 'Results stay hidden until you vote. No peeking!'}</div></div>`;
 }
@@ -132,7 +139,7 @@ function myStats() {
   const todos = C.todo.filter(t => forMe(t.w)), tDone = todos.filter(t => S.ticks['todo|' + t.id]).length;
   let pAll = 0, pDone = 0;
   if (me !== 'all') C.pack.forEach(g => g.items.forEach(([txt, w], i) => { if (w.includes(me)) { pAll++; if (S.ticks[packKey(g, i)]) pDone++; } }));
-  const polls = Object.keys(C.polls), vOpen = me === 'all' ? polls.length : polls.filter(p => !S.votes[p + '|' + me]).length;
+  const polls = Object.keys(POLLS()), vOpen = me === 'all' ? polls.length : polls.filter(p => !S.votes[p + '|' + me]).length;
   return { todos, tDone, pAll, pDone, vOpen, vAll: polls.length };
 }
 const bar = (n, d) => `<div class="prog"><i style="width:${d ? 100 * n / d : 0}%"></i></div>`;
@@ -198,10 +205,10 @@ function packView() {
 }
 function votesView() {
   const st = myStats();
-  return vhead('Family votes', me === 'all' ? 'Pick your name at the top, then vote.' : (st.vOpen ? `${esc(NAME[me])}, you have ${st.vOpen} of ${st.vAll} left to vote on.` : `${esc(NAME[me])}, you've voted on everything. Change a vote anytime.`), 'var(--red)') + votesBody() + '</div></section>';
+  return vhead('Family votes', me === 'all' ? 'Pick your name at the top, then vote.' : (st.vOpen ? `${esc(NAME[me])}, you have ${st.vOpen} of ${st.vAll} left to vote on.` : `${esc(NAME[me])}, you've voted on everything. Change a vote anytime.`), 'var(--red)') + votesBody() + suggestBox() + '</div></section>';
 }
 function votesBody() {
-  const ids = Object.keys(C.polls);
+  const ids = Object.keys(POLLS());
   if (me === 'all') return '<section><div class="wrap">' + ids.map(p => pollHTML(p, true)).join('');
   const open = ids.filter(p => !S.votes[p + '|' + me]), done = ids.filter(p => S.votes[p + '|' + me]);
   return '<section><div class="wrap">' + (open.length ? open.map(p => pollHTML(p, true)).join('') : '<p class="note">Nothing left to vote on. New votes may show up, so check back.</p>')
@@ -238,14 +245,14 @@ function render() {
   else { html = ({ votes: votesView, pack: packView, todo: packView, days: daysView, explore: exploreView, menus: menusView, food: foodView, open: openView }[h] || home)(); tab = TAB_OF[h] || 'trip'; }
   app.innerHTML = html;
   document.querySelectorAll('#tabs a').forEach(x => x.setAttribute('aria-current', x.dataset.tab === tab ? 'page' : 'false'));
-  const vb = document.querySelector('#tabs [data-tab=votes] .badge'); const n = C ? myStats().vOpen : 0;
+  const vb = document.querySelector('#tabs [data-tab=votes] .badge'); const n = C ? myStats().vOpen + (PARENT() ? (S.ideas || []).filter(i => i.status === 'new').length : 0) : 0;
   if (vb) { vb.textContent = me !== 'all' && n ? String(n) : ''; vb.hidden = !(me !== 'all' && n); }
   $('mebtn').textContent = me === 'all' ? 'Who are you?' : NAME[me];
   tick();
 }
 function rerender() {
-  const y = scrollY; const open = [...document.querySelectorAll('details.acc')].map(d => d.open);
-  render(); document.querySelectorAll('details.acc').forEach((d, i) => { if (open[i] !== undefined) d.open = open[i]; }); scrollTo(0, y);
+  const y = scrollY; const open = {}; document.querySelectorAll('details.acc').forEach((d, i) => { open[d.id || i] = d.open; });
+  render(); document.querySelectorAll('details.acc').forEach((d, i) => { const k = d.id || i; if (open[k] !== undefined) d.open = open[k]; }); scrollTo(0, y);
 }
 addEventListener('hashchange', () => { if (C) { render(); scrollTo(0, 0); } });
 document.addEventListener('click', e => {
@@ -261,6 +268,53 @@ $('whopick').addEventListener('click', e => {
   const b = e.target.closest('button[data-who]'); if (!b || !NAME[b.dataset.who]) return;
   me = b.dataset.who; store.set('tripMe', me); drawPeople();
   $('who').hidden = true; $('shell').hidden = false; location.hash = ''; render(); scrollTo(0, 0);
+});
+
+/* ---------- suggestions ---------- */
+const IDEA_STATUS = { new: 'Waiting for Mom or Dad', live: 'Now a family vote', done: 'Seen by Mom or Dad' };
+function suggestBox() {
+  const mine = (S.ideas || []).filter(i => i.person === me).slice().reverse();
+  const toReview = PARENT() ? (S.ideas || []).filter(i => i.status === 'new') : [];
+  const d = DRAFT, isVote = d.kind === 'vote';
+  return `${toReview.length ? `<div class="panel mt" id="review"><h2>Suggestions to look at (${toReview.length})</h2>${toReview.map(i => `<div class="idea"><b>${esc(i.q)}</b>${i.opts.length ? `<ul class="dots">${i.opts.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : ''}<span class="tagline">${i.kind === 'vote' ? 'Vote' : 'Idea'} from ${esc(NAME[i.person] || '')}</span><div class="row">${i.kind === 'vote' ? `<button type="button" class="btn" data-review="${esc(i.id)}" data-d="live">Make it a vote</button>` : ''}<button type="button" class="btn ghost" data-review="${esc(i.id)}" data-d="done">${i.kind === 'vote' ? 'Not this time' : 'Got it'}</button></div></div>`).join('')}</div>` : ''}
+  <details class="acc mt" id="suggest"><summary>Suggest a vote or an idea</summary><div class="in">
+   <form id="sugform" autocomplete="off">
+    <div class="seg" role="radiogroup" aria-label="What kind"><label><input type="radio" name="kind" value="vote" ${isVote ? 'checked' : ''}> A family vote</label><label><input type="radio" name="kind" value="idea" ${isVote ? '' : 'checked'}> An idea for the trip</label></div>
+    <label class="fld">${isVote ? 'Your question' : 'Your idea'}<input name="q" maxlength="${isVote ? 120 : 300}" value="${esc(d.q)}" placeholder="${isVote ? 'Which pool first on Sunday?' : 'Can we go to the top deck at night?'}"></label>
+    ${isVote ? d.o.map((v, n) => `<label class="fld">Choice ${n + 1}${n > 1 ? ' (if you want)' : ''}<input name="o${n}" maxlength="60" value="${esc(v)}"></label>`).join('') : ''}
+    <button type="submit" class="btn">Send to the family</button>
+    <p class="small">${isVote ? 'Mom or Dad turns it into a vote for everyone.' : 'Mom and Dad will see it.'}</p>
+    <p class="status" id="sugmsg" role="status"></p>
+   </form>
+   ${mine.length ? `<h3 class="mt">Your suggestions</h3><ul class="check">${mine.map(i => `<li><label><span>${esc(i.q)}<span class="tagline">${IDEA_STATUS[i.status]}</span></span></label></li>`).join('')}</ul>` : ''}
+  </div></details>`;
+}
+document.addEventListener('input', e => {
+  const f = e.target.closest('#sugform'); if (!f) return;
+  const n = e.target.name;
+  if (n === 'q') DRAFT.q = e.target.value; else if (/^o[0-3]$/.test(n)) DRAFT.o[+n[1]] = e.target.value;
+});
+document.addEventListener('change', e => {
+  if (e.target.closest('#sugform') && e.target.name === 'kind') { DRAFT.kind = e.target.value; rerender(); }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('#sugform'); if (!f) return;
+  e.preventDefault();
+  const msg = $('sugmsg'), b = f.querySelector('button[type=submit]');
+  if (me === 'all') { msg.textContent = 'Pick who you are at the top first.'; return; }
+  const q = DRAFT.q.trim(), opts = DRAFT.kind === 'vote' ? DRAFT.o.map(x => x.trim()).filter(Boolean) : [];
+  if (q.length < 3) { msg.textContent = 'Type a little more first.'; return; }
+  if (DRAFT.kind === 'vote' && opts.length < 2) { msg.textContent = 'Add at least two choices.'; return; }
+  b.disabled = true; msg.textContent = 'Sending…';
+  api('suggest', { person: me, kind: DRAFT.kind, q, opts }).then(r => {
+    DRAFT.q = ''; DRAFT.o = ['', '', '', '']; applyState(r.state); rerender();
+    const m = $('sugmsg'); if (m) m.textContent = 'Sent! You can see it under Your suggestions.';
+  }, err => { b.disabled = false; if (err.auth) handleErr(err); else msg.textContent = err.message; });
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-review]'); if (!b || !PARENT()) return;
+  b.disabled = true;
+  api('review', { person: me, id: b.dataset.review, decision: b.dataset.d }).then(r => { applyState(r.state); rerender(); note(b.dataset.d === 'live' ? 'It is now a family vote.' : 'Saved.'); }, err => { b.disabled = false; handleErr(err); });
 });
 
 /* ---------- poster lightbox ---------- */

@@ -197,3 +197,16 @@ dialog.lb button{display:block;margin:10px auto 0;background:var(--gold);color:#
 .whobox .pick button{min-height:72px;font-size:24px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .whobox .pick button:nth-child(2n){background:#1f8a55}
 .people .who-label{color:#fff}
+/* suggestions */
+.fld{display:block;font-weight:800;font-size:14px;margin:10px 0}
+.fld input{display:block;width:100%;margin-top:4px;font-size:16px;padding:11px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.fld input:focus{border-color:var(--red);outline:none}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{display:flex;gap:8px;align-items:center;padding:10px 12px;min-height:44px;border:2px solid var(--line);border-radius:12px;font-weight:800;cursor:pointer}
+.seg input{accent-color:var(--red);width:18px;height:18px}
+.btn{border:0;border-radius:999px;padding:12px 18px;min-height:44px;font:800 15px "Nunito Sans",sans-serif;background:var(--gold);color:#fff;cursor:pointer}
+.btn.ghost{background:var(--wash);color:var(--ink)}
+.btn:disabled{opacity:.6}
+.idea{border-top:1px solid var(--line);padding:12px 0}
+.idea:first-of-type{border-top:0}
+.idea .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
