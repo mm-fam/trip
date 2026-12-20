@@ -102,7 +102,7 @@ function pollHTML(id, showDay) {
   const total = Object.values(counts).reduce((a, b) => a + b.length, 0);
   const mine = me !== 'all' ? S.votes[id + '|' + me] : null;
   const show = !!mine;
-  return `<div class="poll" data-poll="${esc(id)}"><h3>${esc(p.q)}</h3><div class="when">${showDay ? `<a href="#day-${day.id}">${day.dow} ${day.d} · ${esc(day.title)}</a> · ` : ''}${total} of ${ALL.length} voted</div>
+  return `<div class="poll" data-poll="${esc(id)}"><h3>${esc(p.q)}</h3><div class="when">${showDay ? (day ? `<a href="#day-${day.id}">${day.dow} ${day.d} · ${esc(day.title)}</a> · ` : 'Any day · ') : ''}${total} of ${ALL.length} voted</div>
   ${p.opts.map(([k, l, s]) => { const v = show ? (counts[k] || []) : []; return `<button type="button" class="opt" data-opt="${esc(k)}" aria-pressed="${mine === k}"><i class="bar2" style="width:${show && total ? 100 * v.length / ALL.length : 0}%"></i><span>${esc(l)}${s ? `<small>${esc(s)}</small>` : ''}${v.length ? `<span class="voters">${v.map(x => esc(NAME[x])).join(', ')}</span>` : ''}</span><span class="n">${v.length || ''}</span></button>`; }).join('')}
   <div class="status">${me === 'all' ? 'Tap your name at the top to vote.' : show ? `Voting as ${esc(NAME[me])}. Tap your pick again to take it back.` : 'Results stay hidden until you vote. No peeking!'}</div></div>`;
 }
@@ -198,7 +198,14 @@ function packView() {
 }
 function votesView() {
   const st = myStats();
-  return vhead('Family votes', me === 'all' ? 'Pick your name at the top, then vote.' : (st.vOpen ? `${esc(NAME[me])}, you have ${st.vOpen} of ${st.vAll} left to vote on.` : `${esc(NAME[me])}, you've voted on everything. Change a vote anytime.`), 'var(--red)') + `<section><div class="wrap">${Object.keys(C.polls).map(p => pollHTML(p, true)).join('')}</div></section>`;
+  return vhead('Family votes', me === 'all' ? 'Pick your name at the top, then vote.' : (st.vOpen ? `${esc(NAME[me])}, you have ${st.vOpen} of ${st.vAll} left to vote on.` : `${esc(NAME[me])}, you've voted on everything. Change a vote anytime.`), 'var(--red)') + votesBody() + '</div></section>';
+}
+function votesBody() {
+  const ids = Object.keys(C.polls);
+  if (me === 'all') return '<section><div class="wrap">' + ids.map(p => pollHTML(p, true)).join('');
+  const open = ids.filter(p => !S.votes[p + '|' + me]), done = ids.filter(p => S.votes[p + '|' + me]);
+  return '<section><div class="wrap">' + (open.length ? open.map(p => pollHTML(p, true)).join('') : '<p class="note">Nothing left to vote on. New votes may show up, so check back.</p>')
+    + (done.length ? `<details class="acc mt" id="voted"><summary>Already voted (${done.length})</summary><div class="in">${done.map(p => pollHTML(p, true)).join('')}</div></details>` : '');
 }
 function exploreView() {
   const ports = C.days.filter(d => d.k === 'port');
@@ -284,7 +291,7 @@ function buildIndex() {
     IDX.push({ t: `${d.dow} ${d.d}: ${d.title}`, s: d.sub, h: '#day-' + d.id, x: d.title + ' ' + d.sub });
     d.secs.forEach(s => IDX.push({ t: s.h, s: `${d.dow} ${d.d}`, h: '#day-' + d.id, x: s.h + ' ' + (s.steps ? s.steps.flat().join(' ') : strip(s.html)) }));
   });
-  Object.entries(C.polls).forEach(([id, p]) => { const d = C.days.find(x => x.id === p.day); IDX.push({ t: 'Vote: ' + p.q, s: `${d.dow} ${d.d}`, h: '#day-' + d.id, x: p.q + ' ' + p.opts.flat().join(' ') }); });
+  Object.entries(C.polls).forEach(([id, p]) => { const d = C.days.find(x => x.id === p.day); IDX.push({ t: 'Vote: ' + p.q, s: d ? `${d.dow} ${d.d}` : 'Family vote', h: d ? '#day-' + d.id : '#votes', x: p.q + ' ' + p.opts.flat().join(' ') }); });
   C.todo.forEach(t => IDX.push({ t: t.txt, s: 'Before we go · ' + whoTxt(t.w), h: '#todo', x: t.txt + ' ' + whoTxt(t.w) }));
   C.pack.forEach(g => g.items.forEach(([t]) => IDX.push({ t, s: 'Packing · ' + g.h, h: '#pack', x: t + ' ' + g.h })));
   C.menus.forEach(r => r.nights.forEach(n => IDX.push({ t: `${r.name}: ${n.n}`, s: 'Dinner menu', h: '#menus', x: [r.name, r.about, n.n, n.apps, n.soup, n.mains, n.dess, n.kids].join(' ') })));
