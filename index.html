@@ -25,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <div id="gate" class="gate" hidden>
@@ -39,6 +39,15 @@
   <button type="submit">Open</button>
   <p class="err" id="gateerr" role="alert"></p>
  </form>
+</div>
+<div id="who" class="gate" hidden>
+ <div class="whobox">
+  <img class="face" src="icon-512.png?v=1" alt="" width="150" height="150">
+  <h1>Who are you?</h1>
+  <p>Tap your name so your votes and packing list are yours.</p>
+  <div class="pick" id="whopick"></div>
+  <p class="hint">This phone will remember you. If you pick the wrong name, tap your name at the top to switch.</p>
+ </div>
 </div>
 <div id="shell" hidden>
  <div class="bar">
@@ -64,6 +73,6 @@
 </div>
 <p id="loading" style="text-align:center;padding:40px;font-family:sans-serif">Loading…</p>
 <script src="config.js?v=2"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

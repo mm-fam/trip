@@ -42,7 +42,7 @@ function api(action, body, waitMs) {
   }
 })();
 function showGate(msg) {
-  $('loading').hidden = true; $('shell').hidden = true; $('gate').hidden = false;
+  $('loading').hidden = true; $('shell').hidden = true; $('who').hidden = true; $('gate').hidden = false;
   $('gateerr').textContent = msg || ''; $('pass').value = ''; $('pass').focus();
 }
 function gateBusy(msg) {
@@ -54,11 +54,11 @@ $('gateform').addEventListener('submit', e => {
   if (!$('pass').value.trim()) { $('gateerr').textContent = 'Type the family passcode first.'; return; }
   $('gateerr').textContent = ''; gateBusy('Checking…');
   api('login', { passcode: $('pass').value }, 45000).then(r => {
-    store.set('tripToken', r.token);
+    store.set('tripToken', r.token); store.del('tripMe');
     if (r.content) opened(r); else start();
   }, err => { gateBusy(''); $('gateerr').textContent = err.message; });
 });
-$('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); location.hash = ''; showGate(''); });
+$('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); store.del('tripMe'); location.hash = ''; showGate(''); });
 
 /* ---------- state ---------- */
 let C = null, U = {}, NAME = {}, ALL = [], S = { votes: {}, ticks: {} };
@@ -84,7 +84,7 @@ function setTick(k, done) {
 
 /* ---------- people ---------- */
 function drawPeople() {
-  $('people').innerHTML = [['all', 'Everyone']].concat(C.people)
+  $('people').innerHTML = '<span class="who-label">Who is using this phone?</span>' + C.people
     .map(([k, n]) => `<button type="button" data-me="${esc(k)}" aria-pressed="${me === k}">${esc(n)}</button>`).join('');
 }
 $('people').addEventListener('click', e => {
@@ -245,6 +245,16 @@ document.addEventListener('click', e => {
   me = b.dataset.me; store.set('tripMe', me); drawPeople(); rerender();
 });
 
+function askWho() {
+  $('shell').hidden = true; $('who').hidden = false;
+  $('whopick').innerHTML = C.people.map(([k, n]) => `<button type="button" data-who="${esc(k)}">${esc(n)}</button>`).join('');
+}
+$('whopick').addEventListener('click', e => {
+  const b = e.target.closest('button[data-who]'); if (!b || !NAME[b.dataset.who]) return;
+  me = b.dataset.who; store.set('tripMe', me); drawPeople();
+  $('who').hidden = true; $('shell').hidden = false; location.hash = ''; render(); scrollTo(0, 0);
+});
+
 /* ---------- poster lightbox ---------- */
 document.addEventListener('click', e => {
   if (!e.target.closest('#art, #seeposter')) return;
@@ -315,9 +325,10 @@ function opened(r) {
     $('footnote').textContent = U.footer;
     NAME = Object.fromEntries(C.people); ALL = C.people.map(p => p[0]);
     const m = store.get('tripMe'); me = NAME[m] ? m : 'all';
-    gateBusy(''); $('gate').hidden = true; $('loading').hidden = true; $('shell').hidden = false;
+    gateBusy(''); $('gate').hidden = true; $('loading').hidden = true;
     scrollTo(0, 0);
-    buildIndex(); drawPeople(); render(); note('Votes and ticks are shared with the family.');
+    buildIndex(); drawPeople();
+    if (me === 'all') askWho(); else { $('who').hidden = true; $('shell').hidden = false; render(); } note('Votes and ticks are shared with the family.');
     if (!store.get('tripPoster')) api('poster').then(p => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.poster)) { store.set('tripPoster', p.poster); if ((location.hash || '#trip') === '#trip') rerender(); } }, () => {});
   }
 }
