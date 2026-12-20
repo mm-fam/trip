@@ -101,9 +101,10 @@ function pollHTML(id, showDay) {
   ALL.forEach(x => { const c = S.votes[id + '|' + x]; if (c) (counts[c] = counts[c] || []).push(x); });
   const total = Object.values(counts).reduce((a, b) => a + b.length, 0);
   const mine = me !== 'all' ? S.votes[id + '|' + me] : null;
+  const show = !!mine;
   return `<div class="poll" data-poll="${esc(id)}"><h3>${esc(p.q)}</h3><div class="when">${showDay ? `<a href="#day-${day.id}">${day.dow} ${day.d} · ${esc(day.title)}</a> · ` : ''}${total} of ${ALL.length} voted</div>
-  ${p.opts.map(([k, l, s]) => { const v = counts[k] || []; return `<button type="button" class="opt" data-opt="${esc(k)}" aria-pressed="${mine === k}"><i class="bar2" style="width:${total ? 100 * v.length / ALL.length : 0}%"></i><span>${esc(l)}${s ? `<small>${esc(s)}</small>` : ''}${v.length ? `<span class="voters">${v.map(x => esc(NAME[x])).join(', ')}</span>` : ''}</span><span class="n">${v.length || ''}</span></button>`; }).join('')}
-  <div class="status">${me === 'all' ? 'Tap your name at the top to vote.' : `Voting as ${esc(NAME[me])}. Tap your pick again to take it back.`}</div></div>`;
+  ${p.opts.map(([k, l, s]) => { const v = show ? (counts[k] || []) : []; return `<button type="button" class="opt" data-opt="${esc(k)}" aria-pressed="${mine === k}"><i class="bar2" style="width:${show && total ? 100 * v.length / ALL.length : 0}%"></i><span>${esc(l)}${s ? `<small>${esc(s)}</small>` : ''}${v.length ? `<span class="voters">${v.map(x => esc(NAME[x])).join(', ')}</span>` : ''}</span><span class="n">${v.length || ''}</span></button>`; }).join('')}
+  <div class="status">${me === 'all' ? 'Tap your name at the top to vote.' : show ? `Voting as ${esc(NAME[me])}. Tap your pick again to take it back.` : 'Results stay hidden until you vote. No peeking!'}</div></div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.opt'); if (!b) return;
