@@ -202,7 +202,11 @@ function packView() {
     : `<div class="lists">${C.pack.map(g => checkList(g.h, g.items.map(([txt, w], i) => ({ txt, w, due: '', i })), it => packKey(g, it.i))).join('')}</div>`;
   return vhead('Pack and prep', me === 'all' ? "Everyone's to-dos. Pick your name for your own packing list." : `${esc(NAME[me])}: ${st.pDone} of ${st.pAll} packed, ${st.tDone} of ${st.todos.length} to-dos done.`, 'var(--green)') + `<section><div class="wrap">
   <h2>To-dos</h2><div class="lists">${todoLists || '<p>Nothing on your list.</p>'}</div>
-  <h2 class="mt">Packing</h2><p>${esc(U.packIntro)}</p>${packing}
+  <h2 class="mt">Packing</h2><p>${esc(U.packIntro)}</p>
+  ${(U.shipHas || []).length ? `<details class="acc" id="shiphas"><summary>Already in our room</summary><div class="in"><ul class="dots">${U.shipHas.map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('')}</ul></div></details>` : ''}
+  ${(U.leaveHome || []).length ? `<details class="acc" id="leavehome"><summary>Leave these at home</summary><div class="in"><ul class="dots">${U.leaveHome.map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('')}</ul></div></details>` : ''}
+  ${packing}
+  ${U.packSources ? `<p class="note">${esc(U.packSources)}</p>` : ''}
   </div></section>`;
 }
 function votesView() {
