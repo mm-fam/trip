@@ -71,6 +71,8 @@ function POLLS() {
 }
 let me = 'all';
 const forMe = w => me === 'all' || w.includes(me);
+// Shared to-dos (and one-person ones) are ticked once; everything else is ticked per person.
+const todoKey = t => (t.shared || t.w.length === 1 || me === 'all') ? 'todo|' + t.id : 'todo|' + me + '|' + t.id;
 function whoTxt(w) {
   if (w.length === ALL.length) return 'Everyone';
   if (w.join() === 'dad,mom') return 'Mom and Dad';
@@ -124,7 +126,7 @@ function checkList(title, items, keyFn) {
   const done = vis.filter(it => S.ticks[keyFn(it)]).length;
   return `<div class="panel">${title ? `<h3>${esc(title)}</h3>` : ''}<div class="prog"><i style="width:${100 * done / vis.length}%"></i></div><ul class="check">${vis.map(it => {
     const k = keyFn(it); const dis = k === null;
-    return `<li><label><input type="checkbox" data-k="${dis ? '' : esc(k)}" ${!dis && S.ticks[k] ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${esc(it.txt)}<span class="tagline">${esc(whoTxt(it.w))}${it.due ? ` · <span class="due">${esc(it.due)}</span>` : ''}</span></span></label></li>`;
+    return `<li><label><input type="checkbox" data-k="${dis ? '' : esc(k)}" ${!dis && S.ticks[k] ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${esc(it.txt)}<span class="tagline">${esc(whoTxt(it.w))}${it.shared ? ' · one tick for both' : ''}${it.due ? ` · <span class="due">${esc(it.due)}</span>` : ''}</span></span></label></li>`;
   }).join('')}</ul></div>`;
 }
 document.addEventListener('change', e => { const c = e.target.closest('.check input'); if (!c || !c.dataset.k) return; setTick(c.dataset.k, c.checked); });
@@ -136,7 +138,7 @@ function lights() {
 }
 const packKey = (g, i) => `pack|${me}|${g.h.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12)}-${i}`;
 function myStats() {
-  const todos = C.todo.filter(t => forMe(t.w)), tDone = todos.filter(t => S.ticks['todo|' + t.id]).length;
+  const todos = C.todo.filter(t => forMe(t.w)), tDone = todos.filter(t => S.ticks[todoKey(t)]).length;
   let pAll = 0, pDone = 0;
   if (me !== 'all') C.pack.forEach(g => g.items.forEach(([txt, w], i) => { if (w.includes(me)) { pAll++; if (S.ticks[packKey(g, i)]) pDone++; } }));
   const polls = Object.keys(POLLS()), vOpen = me === 'all' ? polls.length : polls.filter(p => !S.votes[p + '|' + me]).length;
@@ -149,7 +151,7 @@ function picker(title) {
 function home() {
   const st = myStats();
   const poster = store.get('tripPoster');
-  const next = st.todos.filter(t => !S.ticks['todo|' + t.id]).slice(0, 3);
+  const next = st.todos.filter(t => !S.ticks[todoKey(t)]).slice(0, 3);
   return `<header class="hero">${lights()}
   ${poster ? `<button type="button" class="art" id="art" aria-label="Open our family poster"><img src="${poster}" alt=""></button>` : ''}
   <div class="wrap"><div class="copy">
@@ -167,7 +169,7 @@ function home() {
     <a class="stat" href="#pack"><b>${st.pDone}/${st.pAll}</b><span>packed</span>${bar(st.pDone, st.pAll)}</a>
     <a class="stat" href="#pack"><b>${st.tDone}/${st.todos.length}</b><span>to-dos done</span>${bar(st.tDone, st.todos.length)}</a>
    </div>
-   ${next.length ? `<h2 class="mt">Up next for you</h2>${checkList('', next, t => 'todo|' + t.id)}` : '<p class="note">All your to-dos are done. Nice work!</p>'}`}
+   ${next.length ? `<h2 class="mt">Up next for you</h2>${checkList('', next, t => todoKey(t))}` : '<p class="note">All your to-dos are done. Nice work!</p>'}`}
    <h2 class="mt">What's new</h2>
    <div class="lists">${(U.news || []).map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
   </div></section>`;
@@ -188,14 +190,14 @@ function dayView(id) {
   return vhead(`${esc(d.dow)} ${esc(d.d)}: ${esc(d.title)}`, esc(d.sub), COLORS[d.k], ['#days', 'All days']) + `<section><div class="wrap">
   ${polls.length ? `<details class="acc" open><summary>Family vote</summary><div class="in">${polls.map(p => pollHTML(p)).join('')}</div></details>` : ''}
   ${d.secs.map((s, j) => `<details class="acc" ${j === 0 || !polls.length ? 'open' : ''}><summary>${esc(s.h)}</summary><div class="in">${s.steps ? steps(s.steps) : s.html}</div></details>`).join('')}
-  ${todos.length ? `<details class="acc" open><summary>To-dos today</summary><div class="in">${checkList('', todos, t => 'todo|' + t.id)}</div></details>` : ''}
+  ${todos.length ? `<details class="acc" open><summary>To-dos today</summary><div class="in">${checkList('', todos, t => todoKey(t))}</div></details>` : ''}
   ${d.k !== 'fly' && d.k !== 'home' ? `<p class="note">${esc(U.dayNote)} <a href="#menus">See the menus</a> · <a href="#food">Where to eat anytime</a></p>` : ''}
   <div class="pager">${pr ? `<a href="#day-${pr.id}">← ${esc(pr.dow)} ${esc(pr.d)}</a>` : '<span></span>'}${nx ? `<a href="#day-${nx.id}">${esc(nx.dow)} ${esc(nx.d)} →</a>` : '<span></span>'}</div>
   </div></section>`;
 }
 function packView() {
   const st = myStats();
-  const todoLists = U.todoGroups.map(h => checkList(h, C.todo.filter(t => t.group === h), t => 'todo|' + t.id)).join('');
+  const todoLists = U.todoGroups.map(h => checkList(h, C.todo.filter(t => t.group === h), t => todoKey(t))).join('');
   const packing = me === 'all' ? picker('Whose packing list?')
     : `<div class="lists">${C.pack.map(g => checkList(g.h, g.items.map(([txt, w], i) => ({ txt, w, due: '', i })), it => packKey(g, it.i))).join('')}</div>`;
   return vhead('Pack and prep', me === 'all' ? "Everyone's to-dos. Pick your name for your own packing list." : `${esc(NAME[me])}: ${st.pDone} of ${st.pAll} packed, ${st.tDone} of ${st.todos.length} to-dos done.`, 'var(--green)') + `<section><div class="wrap">
