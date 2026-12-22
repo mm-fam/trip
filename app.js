@@ -123,11 +123,18 @@ document.addEventListener('click', e => {
 });
 function checkList(title, items, keyFn) {
   const vis = items.filter(it => forMe(it.w)); if (!vis.length) return '';
-  const done = vis.filter(it => S.ticks[keyFn(it)]).length;
-  return `<div class="panel">${title ? `<h3>${esc(title)}</h3>` : ''}<div class="prog"><i style="width:${100 * done / vis.length}%"></i></div><ul class="check">${vis.map(it => {
+  const isDone = it => { const k = keyFn(it); return k !== null && !!S.ticks[k]; };
+  const open = vis.filter(it => !isDone(it)), done = vis.filter(isDone);
+  const row = it => {
     const k = keyFn(it); const dis = k === null;
     return `<li><label><input type="checkbox" data-k="${dis ? '' : esc(k)}" ${!dis && S.ticks[k] ? 'checked' : ''} ${dis ? 'disabled' : ''}><span>${esc(it.txt)}<span class="tagline">${esc(whoTxt(it.w))}${it.shared ? ' · one tick for both' : ''}${it.due ? ` · <span class="due">${esc(it.due)}</span>` : ''}</span></span></label></li>`;
-  }).join('')}</ul></div>`;
+  };
+  // A stable id per list, so a Done section you opened stays open when the page refreshes.
+  const id = 'done-' + (title || keyFn(vis[0]) || 'list').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `<div class="panel">${title ? `<h3>${esc(title)}</h3>` : ''}<div class="prog"><i style="width:${100 * done.length / vis.length}%"></i></div>`
+    + (open.length ? `<ul class="check">${open.map(row).join('')}</ul>` : '<p class="small alldone">All done!</p>')
+    + (done.length ? `<details class="acc donebox" id="${esc(id)}"><summary>Done (${done.length})</summary><div class="in"><ul class="check">${done.map(row).join('')}</ul><p class="small">Untick anything to move it back.</p></div></details>` : '')
+    + '</div>';
 }
 document.addEventListener('change', e => { const c = e.target.closest('.check input'); if (!c || !c.dataset.k) return; setTick(c.dataset.k, c.checked); });
 
