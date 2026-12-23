@@ -198,7 +198,7 @@ function dayView(id) {
   ${polls.length ? `<details class="acc" open><summary>Family vote</summary><div class="in">${polls.map(p => pollHTML(p)).join('')}</div></details>` : ''}
   ${d.secs.map((s, j) => `<details class="acc" ${j === 0 || !polls.length ? 'open' : ''}><summary>${esc(s.h)}</summary><div class="in">${s.steps ? steps(s.steps) : s.html}</div></details>`).join('')}
   ${todos.length ? `<details class="acc" open><summary>To-dos today</summary><div class="in">${checkList('', todos, t => todoKey(t))}</div></details>` : ''}
-  ${d.k !== 'fly' && d.k !== 'home' ? `<p class="note">${esc(U.dayNote)} <a href="#menus">See the menus</a> · <a href="#food">Where to eat anytime</a></p>` : ''}
+  ${d.k !== 'fly' && d.k !== 'home' ? `<p class="note">${esc(U.dayNote)} <a href="#menus">See the menus</a> · <a href="#food">Food, coffee and treats</a></p>` : ''}
   <div class="pager">${pr ? `<a href="#day-${pr.id}">← ${esc(pr.dow)} ${esc(pr.d)}</a>` : '<span></span>'}${nx ? `<a href="#day-${nx.id}">${esc(nx.dow)} ${esc(nx.d)} →</a>` : '<span></span>'}</div>
   </div></section>`;
 }
@@ -232,7 +232,7 @@ function exploreView() {
   return vhead('Explore', 'The ship, the food, the ports and the dinner menus.', 'var(--gold)') + `<section><div class="wrap">
   <div class="more">
    <a href="#menus"><b>Dinner menus</b><span>Plaza de Coco, Worlds of Marvel, 1923</span></a>
-   <a href="#food"><b>Hungry?</b><span>Where to eat anytime on the ship</span></a>
+   <a href="#food"><b>Food, coffee and treats</b><span>What's included and what costs extra</span></a>
    <a href="#open"><b>Still open</b><span>What we're waiting on</span></a>
   </div>
   <h2 class="mt">On the ship</h2>
@@ -247,7 +247,14 @@ function menusView() {
   ${C.menus.map((r, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(r.name)}</summary><div class="in"><p>${esc(r.about)}</p>${r.nights.map(n => `<div class="menu panel" style="margin-bottom:10px"><h3>${esc(n.n)}</h3><h4>Starters</h4><p>${esc(n.apps)}</p><h4>Soups and salads</h4><p>${esc(n.soup)}</p><h4>Mains</h4><p>${esc(n.mains)}</p>${n.dess ? `<h4>Desserts</h4><p>${esc(n.dess)}</p>` : ''}<h4>Kids' menu</h4><p>${esc(n.kids)}</p></div>`).join('')}</div></details>`).join('')}
   <p class="note">${esc(U.menusNote)}</p></div></section>`;
 }
-function foodView() { return vhead('Hungry?', 'Where to get food anytime, without waiting for dinner.', 'var(--green)', BACK_EX) + `<section><div class="wrap"><div class="lists">${C.food.map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div></div></section>`; }
+function foodView() {
+  if (!C.spots) return vhead('Hungry?', 'Where to get food anytime, without waiting for dinner.', 'var(--green)', BACK_EX) + `<section><div class="wrap"><div class="lists">${C.food.map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div></div></section>`;
+  const card = x => `<div class="panel spot"><span class="tag ${x.c === 'inc' ? 'inc' : 'extra'}">${x.c === 'inc' ? 'Included' : 'Extra cost'}</span><h3>${esc(x.n)}</h3><p>${esc(x.t)}</p></div>`;
+  return vhead('Food, coffee and treats', 'What\'s included and what costs extra.', 'var(--green)', BACK_EX) + `<section><div class="wrap">
+  <h2>Included</h2><div class="lists">${C.spots.filter(x => x.c === 'inc').map(card).join('')}</div>
+  <h2 class="mt">Costs extra</h2><div class="lists">${C.spots.filter(x => x.c !== 'inc').map(card).join('')}</div>
+  ${U.spotsNote ? `<p class="note mt">${esc(U.spotsNote)}</p>` : ''}</div></section>`;
+}
 function openView() { return vhead('Still open', "What we're still waiting on.", 'var(--sea)', BACK_EX) + `<section><div class="wrap"><div class="lists">${C.open.map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div></div></section>`; }
 
 const TAB_OF = { trip: 'trip', votes: 'votes', pack: 'pack', todo: 'pack', days: 'days', explore: 'explore', menus: 'explore', food: 'explore', open: 'explore' };
@@ -363,6 +370,7 @@ function buildIndex() {
   C.pack.forEach(g => g.items.forEach(([t]) => IDX.push({ t, s: 'Packing · ' + g.h, h: '#pack', x: t + ' ' + g.h })));
   C.menus.forEach(r => r.nights.forEach(n => IDX.push({ t: `${r.name}: ${n.n}`, s: 'Dinner menu', h: '#menus', x: [r.name, r.about, n.n, n.apps, n.soup, n.mains, n.dess, n.kids].join(' ') })));
   C.food.forEach(([h, t]) => IDX.push({ t: h, s: 'Where to eat', h: '#food', x: h + ' ' + t }));
+  (C.spots || []).forEach(x => IDX.push({ t: x.n, s: x.c === 'inc' ? 'Included' : 'Costs extra', h: '#food', x: x.n + ' ' + x.t + (x.c === 'inc' ? ' included free' : ' extra cost coffee drinks') }));
   C.open.forEach(([h, t]) => IDX.push({ t: h, s: 'Still open', h: '#open', x: h + ' ' + t }));
   (U.ship || []).forEach(([h, t]) => IDX.push({ t: h, s: 'On the ship', h: '#explore', x: h + ' ' + t }));
   (U.extraSearch || []).forEach(e => IDX.push(e));

@@ -216,3 +216,7 @@ details.acc.donebox>summary{font:800 14px "Nunito Sans",sans-serif;padding:10px 
 details.acc.donebox>summary::after{font-size:20px}
 details.acc.donebox .in{padding:0 12px 10px}
 .alldone{color:var(--green);font-weight:800;margin:4px 0}
+/* food, coffee and treats */
+.spot .tag{display:inline-block;font:800 12px "Nunito Sans",sans-serif;border-radius:999px;padding:3px 10px;margin-bottom:6px}
+.spot .tag.inc{background:var(--green);color:#fff}
+.spot .tag.extra{background:var(--gold);color:#fff}
