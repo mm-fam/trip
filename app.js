@@ -198,7 +198,7 @@ function dayView(id) {
   ${polls.length ? `<details class="acc" open><summary>Family vote</summary><div class="in">${polls.map(p => pollHTML(p)).join('')}</div></details>` : ''}
   ${d.secs.map((s, j) => `<details class="acc" ${j === 0 || !polls.length ? 'open' : ''}><summary>${esc(s.h)}</summary><div class="in">${s.steps ? steps(s.steps) : s.html}</div></details>`).join('')}
   ${todos.length ? `<details class="acc" open><summary>To-dos today</summary><div class="in">${checkList('', todos, t => todoKey(t))}</div></details>` : ''}
-  ${d.k !== 'fly' && d.k !== 'home' ? `<p class="note">${esc(U.dayNote)} <a href="#menus">See the menus</a> · <a href="#food">Food, coffee and treats</a></p>` : ''}
+  ${d.k !== 'fly' && d.k !== 'home' ? `<p class="note">${esc(U.dayNote)} <a href="#menus">See the menus</a> · <a href="#food">Food, coffee and treats</a>${d.k === 'port' && U.portGuide ? ' · <a href="#explore">What a port day is like</a>' : ''}</p>` : ''}
   <div class="pager">${pr ? `<a href="#day-${pr.id}">← ${esc(pr.dow)} ${esc(pr.d)}</a>` : '<span></span>'}${nx ? `<a href="#day-${nx.id}">${esc(nx.dow)} ${esc(nx.d)} →</a>` : '<span></span>'}</div>
   </div></section>`;
 }
@@ -237,7 +237,8 @@ function exploreView() {
   </div>
   <h2 class="mt">On the ship</h2>
   <div class="lists">${(U.ship || []).map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
-  <h2 class="mt">Ports</h2>
+  <h2 class="mt" id="ports">Ports</h2>
+  ${U.portGuide ? `<details class="acc" id="portguide" open><summary>What a port day is like</summary><div class="in"><p>${esc(U.portGuide.intro)}</p><ul class="dots">${U.portGuide.items.map(([h, t]) => `<li><b>${esc(h)}:</b> ${esc(t)}</li>`).join('')}</ul></div></details>` : ''}
   <div class="cal">${ports.map(d => `<a class="tile k-port" href="#day-${esc(d.id)}"><span class="dt"><b>${esc(d.d.split(' ')[1])}</b>${esc(d.dow)} · ${esc(d.d.split(' ')[0])}</span><h3>${esc(d.title)}</h3><span class="sub">${esc(d.sub)}</span></a>`).join('')}</div>
   </div></section>`;
 }
@@ -373,6 +374,7 @@ function buildIndex() {
   (C.spots || []).forEach(x => IDX.push({ t: x.n, s: x.c === 'inc' ? 'Included' : 'Costs extra', h: '#food', x: x.n + ' ' + x.t + (x.c === 'inc' ? ' included free' : ' extra cost coffee drinks') }));
   C.open.forEach(([h, t]) => IDX.push({ t: h, s: 'Still open', h: '#open', x: h + ' ' + t }));
   (U.ship || []).forEach(([h, t]) => IDX.push({ t: h, s: 'On the ship', h: '#explore', x: h + ' ' + t }));
+  if (U.portGuide) { IDX.push({ t: 'What a port day is like', s: 'Ports', h: '#explore', x: 'port day what to expect getting off ship tender taxi ' + U.portGuide.intro }); U.portGuide.items.forEach(([h, t]) => IDX.push({ t: 'Port day: ' + h, s: 'Ports', h: '#explore', x: h + ' ' + t })); }
   (U.extraSearch || []).forEach(e => IDX.push(e));
 }
 const q = $('q'), res = $('results');
