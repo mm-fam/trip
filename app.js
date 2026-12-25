@@ -54,11 +54,12 @@ $('gateform').addEventListener('submit', e => {
   if (!$('pass').value.trim()) { $('gateerr').textContent = 'Type the family passcode first.'; return; }
   $('gateerr').textContent = ''; gateBusy('Checking…');
   api('login', { passcode: $('pass').value }, 45000).then(r => {
+    OFFLINE = false;
     store.set('tripToken', r.token); store.del('tripMe');
     if (r.content) opened(r); else start();
   }, err => { gateBusy(''); $('gateerr').textContent = err.message; });
 });
-$('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); store.del('tripMe'); location.hash = ''; showGate(''); });
+$('lock').addEventListener('click', () => { store.del('tripToken'); store.del('tripPoster'); store.del('tripMe'); store.del('tripCopy'); location.hash = ''; showGate(''); });
 
 /* ---------- state ---------- */
 let C = null, U = {}, NAME = {}, ALL = [], S = { votes: {}, ticks: {}, ideas: [] };
@@ -70,6 +71,19 @@ function POLLS() {
   return all;
 }
 let me = 'all';
+let OFFLINE = false;
+// Trip mode: once we're traveling, the site leads with today and tomorrow and puts packing away.
+const TRIP = () => !!(U && U.mode === 'trip');
+const nyDay = () => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' }).format(new Date());
+function todayIdx() {
+  const i = C.days.findIndex(d => d.d === nyDay()); if (i >= 0) return i;
+  return Date.now() < Date.parse(C.takeoffUtc) ? 0 : C.days.length - 1;
+}
+function pollActive(id) {
+  if (!TRIP()) return true;
+  const p = POLLS()[id]; if (!p || !p.day) return true;
+  return C.days.findIndex(d => d.id === p.day) >= todayIdx();
+}
 const forMe = w => me === 'all' || w.includes(me);
 // Shared to-dos (and one-person ones) are ticked once; everything else is ticked per person.
 const todoKey = t => (t.shared || t.w.length === 1 || me === 'all') ? 'todo|' + t.id : 'todo|' + me + '|' + t.id;
@@ -80,13 +94,19 @@ function whoTxt(w) {
   return w.map(x => NAME[x] || '').join(' and ');
 }
 function note(t) { $('savemode').textContent = t; }
-function applyState(st) { if (st && st.votes && st.ticks) { S = { votes: st.votes, ticks: st.ticks, ideas: Array.isArray(st.ideas) ? st.ideas : [] }; } }
+function applyState(st) { if (st && st.votes && st.ticks) { S = { votes: st.votes, ticks: st.ticks, ideas: Array.isArray(st.ideas) ? st.ideas : [] }; saveCopy(); } }
+// Keep a copy on this phone after sign-in, so the trip opens at sea without internet. Lock this phone removes it.
+function saveCopy() { if (C && store.get('tripToken')) store.set('tripCopy', JSON.stringify({ content: C, state: S, at: Date.now() })); }
+function savedCopy() { try { const c = JSON.parse(store.get('tripCopy') || 'null'); return c && c.content && c.state ? c : null; } catch (e) { return null; } }
+const offlineMsg = 'No internet right now, so this is the copy saved on this phone. Votes and ticks will work again once you are online.';
 function handleErr(err) { if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); } else note(err.message + ' Your last change may not have saved.'); }
 function setVote(poll, person, choice) {
+  if (OFFLINE) { note(offlineMsg); rerender(); return; }
   S.votes[poll + '|' + person] = choice || undefined; rerender();
   api('vote', { poll, person, choice: choice || '' }).then(r => { applyState(r.state); note('Saved for the family.'); rerender(); }, handleErr);
 }
 function setTick(k, done) {
+  if (OFFLINE) { note(offlineMsg); rerender(); return; }
   if (done) S.ticks[k] = true; else delete S.ticks[k]; rerender();
   api('tick', { key: k, done: !!done }).then(r => { applyState(r.state); note('Saved for the family.'); rerender(); }, handleErr);
 }
@@ -148,12 +168,28 @@ function myStats() {
   const todos = C.todo.filter(t => forMe(t.w)), tDone = todos.filter(t => S.ticks[todoKey(t)]).length;
   let pAll = 0, pDone = 0;
   if (me !== 'all') C.pack.forEach(g => g.items.forEach(([txt, w], i) => { if (w.includes(me)) { pAll++; if (S.ticks[packKey(g, i)]) pDone++; } }));
-  const polls = Object.keys(POLLS()), vOpen = me === 'all' ? polls.length : polls.filter(p => !S.votes[p + '|' + me]).length;
+  const polls = Object.keys(POLLS()).filter(pollActive), vOpen = me === 'all' ? polls.length : polls.filter(p => !S.votes[p + '|' + me]).length;
   return { todos, tDone, pAll, pDone, vOpen, vAll: polls.length };
 }
 const bar = (n, d) => `<div class="prog"><i style="width:${d ? 100 * n / d : 0}%"></i></div>`;
 function picker(title) {
   return `<div class="picker"><h2>${esc(title)}</h2><div class="pick">${C.people.map(([k, n]) => `<button type="button" data-me="${esc(k)}">${esc(n)}</button>`).join('')}</div><p class="small">This phone remembers who you are. Change it anytime from the name at the top.</p></div>`;
+}
+function dayCard(d, label) {
+  return `<a class="panel daycard k-${esc(d.k)}" href="#day-${esc(d.id)}"><span class="tagline">${esc(label)} · ${esc(d.dow)} ${esc(d.d)}</span><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p><span class="go">Open the plan →</span></a>`;
+}
+function tripHome(st) {
+  const i = todayIdx(), today = C.days[i], next = C.days[i + 1];
+  const onTrip = C.todo.filter(t => t.group === 'On the trip' && forMe(t.w));
+  return `<div class="lists">${dayCard(today, 'Today')}${next ? dayCard(next, 'Tomorrow') : ''}</div>
+   ${st.vOpen ? `<p class="note mt"><a href="#votes">You have ${st.vOpen} ${st.vOpen === 1 ? 'vote' : 'votes'} still open for the days ahead.</a></p>` : ''}
+   ${onTrip.length ? `<h2 class="mt">On the trip</h2>${checkList('', onTrip, t => todoKey(t))}` : ''}
+   <h2 class="mt">Handy</h2>
+   <div class="more">
+    <a href="#menus"><b>Dinner menus</b><span>All three restaurants</span></a>
+    <a href="#food"><b>Food, coffee and treats</b><span>What's included and what costs extra</span></a>
+    <a href="#explore"><b>Ports</b><span>What a port day is like</span></a>
+   </div>`;
 }
 function home() {
   const st = myStats();
@@ -170,7 +206,7 @@ function home() {
    ${poster ? '<button type="button" class="seeposter" id="seeposter">See our family poster</button>' : ''}
   </div></div></header>
   <section><div class="wrap">
-  ${me === 'all' ? picker('Who are you?') : `
+  ${me === 'all' ? picker('Who are you?') : TRIP() ? tripHome(st) : `
    <div class="cards3">
     <a class="stat" href="#votes"><b>${st.vOpen}</b><span>${st.vOpen === 1 ? 'vote' : 'votes'} waiting for you</span>${bar(st.vAll - st.vOpen, st.vAll)}</a>
     <a class="stat" href="#pack"><b>${st.pDone}/${st.pAll}</b><span>packed</span>${bar(st.pDone, st.pAll)}</a>
@@ -223,9 +259,9 @@ function votesView() {
 function votesBody() {
   const ids = Object.keys(POLLS());
   if (me === 'all') return '<section><div class="wrap">' + ids.map(p => pollHTML(p, true)).join('');
-  const open = ids.filter(p => !S.votes[p + '|' + me]), done = ids.filter(p => S.votes[p + '|' + me]);
+  const open = ids.filter(p => pollActive(p) && !S.votes[p + '|' + me]), done = ids.filter(p => !pollActive(p) || S.votes[p + '|' + me]);
   return '<section><div class="wrap">' + (open.length ? open.map(p => pollHTML(p, true)).join('') : '<p class="note">Nothing left to vote on. New votes may show up, so check back.</p>')
-    + (done.length ? `<details class="acc mt" id="voted"><summary>Already voted (${done.length})</summary><div class="in">${done.map(p => pollHTML(p, true)).join('')}</div></details>` : '');
+    + (done.length ? `<details class="acc mt" id="voted"><summary>${TRIP() ? 'Voted or already past' : 'Already voted'} (${done.length})</summary><div class="in">${done.map(p => pollHTML(p, true)).join('')}</div></details>` : '');
 }
 function exploreView() {
   const ports = C.days.filter(d => d.k === 'port');
@@ -234,6 +270,7 @@ function exploreView() {
    <a href="#menus"><b>Dinner menus</b><span>Plaza de Coco, Worlds of Marvel, 1923</span></a>
    <a href="#food"><b>Food, coffee and treats</b><span>What's included and what costs extra</span></a>
    <a href="#open"><b>Still open</b><span>What we're waiting on</span></a>
+   ${TRIP() ? '<a href="#pack"><b>Packing lists</b><span>Done, but here if you need them</span></a>' : ''}
   </div>
   <h2 class="mt">On the ship</h2>
   <div class="lists">${(U.ship || []).map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div>
@@ -260,13 +297,16 @@ function foodView() {
 }
 function openView() { return vhead('Still open', "What we're still waiting on.", 'var(--sea)', BACK_EX) + `<section><div class="wrap"><div class="lists">${C.open.map(([h, t]) => `<div class="panel"><h3>${esc(h)}</h3><p>${esc(t)}</p></div>`).join('')}</div></div></section>`; }
 
-const TAB_OF = { trip: 'trip', votes: 'votes', pack: 'pack', todo: 'pack', days: 'days', explore: 'explore', menus: 'explore', food: 'explore', open: 'explore' };
+const TAB_OF = { today: 'pack', trip: 'trip', votes: 'votes', pack: 'pack', todo: 'pack', days: 'days', explore: 'explore', menus: 'explore', food: 'explore', open: 'explore' };
 function render() {
   const h = (location.hash || '#trip').slice(1);
   let html, tab;
-  if (h.startsWith('day-')) { html = dayView(h.slice(4)); tab = 'days'; }
+  if (h === 'today' && C) { html = dayView(C.days[todayIdx()].id); tab = 'pack'; }
+  else if (h.startsWith('day-')) { html = dayView(h.slice(4)); tab = 'days'; }
   else { html = ({ votes: votesView, pack: packView, todo: packView, days: daysView, explore: exploreView, menus: menusView, food: foodView, open: openView }[h] || home)(); tab = TAB_OF[h] || 'trip'; }
-  app.innerHTML = html;
+  app.innerHTML = (OFFLINE ? `<p class="offline">${esc(offlineMsg)}</p>` : '') + html;
+  const pt = document.querySelector('#tabs [data-tab=pack]');
+  if (pt) { pt.setAttribute('href', TRIP() ? '#today' : '#pack'); pt.querySelector('span').textContent = TRIP() ? 'Today' : 'Pack'; }
   document.querySelectorAll('#tabs a').forEach(x => x.setAttribute('aria-current', x.dataset.tab === tab ? 'page' : 'false'));
   const vb = document.querySelector('#tabs [data-tab=votes] .badge'); const n = C ? myStats().vOpen + (PARENT() ? (S.ideas || []).filter(i => i.status === 'new').length : 0) : 0;
   if (vb) { vb.textContent = me !== 'all' && n ? String(n) : ''; vb.hidden = !(me !== 'all' && n); }
@@ -397,10 +437,14 @@ q.addEventListener('keydown', e => {
 /* ---------- start ---------- */
 function start() {
   if (!store.get('tripToken')) { showGate(''); return; }
+  const copy = savedCopy();
+  const useCopy = () => { OFFLINE = true; opened(copy); note(offlineMsg); };
+  if (copy && navigator.onLine === false) { useCopy(); return; }
   if ($('gate').hidden) $('loading').hidden = false; else gateBusy('Opening the trip…');
-  api('load', null, 45000).then(opened, err => {
+  api('load', null, copy ? 15000 : 45000).then(r => { OFFLINE = false; opened(r); }, err => {
     gateBusy('');
-    if (err.auth) { store.del('tripToken'); showGate('Please enter the passcode again.'); return; }
+    if (err.auth) { store.del('tripToken'); store.del('tripCopy'); showGate('Please enter the passcode again.'); return; }
+    if (copy) { useCopy(); return; }
     if (!$('gate').hidden) { $('gateerr').textContent = err.message; return; }
     showGate(err.message);
   });
@@ -415,13 +459,17 @@ function opened(r) {
     gateBusy(''); $('gate').hidden = true; $('loading').hidden = true;
     scrollTo(0, 0);
     buildIndex(); drawPeople();
-    if (me === 'all') askWho(); else { $('who').hidden = true; $('shell').hidden = false; render(); } note('Votes and ticks are shared with the family.');
+    saveCopy();
+    if (me === 'all') askWho(); else { $('who').hidden = true; $('shell').hidden = false; render(); }
+    note(OFFLINE ? offlineMsg : 'Votes and ticks are shared with the family. This phone keeps a copy for when there is no internet.');
     if (!store.get('tripPoster')) api('poster').then(p => { if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.poster)) { store.set('tripPoster', p.poster); if ((location.hash || '#trip') === '#trip') rerender(); } }, () => {});
   }
 }
 setInterval(() => {
   if (!C || document.hidden || document.querySelector('input:focus')) return;
-  api('state').then(r => { applyState(r.state); rerender(); }, () => {});
+  api('state').then(r => { const was = OFFLINE; OFFLINE = false; applyState(r.state); if (was) note('Back online.'); rerender(); }, () => {});
 }, 60000);
 start();
+// Keep the page itself on this phone too, so it opens without internet.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

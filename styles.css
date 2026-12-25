@@ -221,3 +221,8 @@ details.acc.donebox .in{padding:0 12px 10px}
 .spot .tag.inc{background:var(--green);color:#fff}
 .spot .tag.extra{background:var(--gold);color:#fff}
 .menu ul.dishes{margin:0 0 6px}
+/* trip mode */
+.daycard{display:block;text-decoration:none;border-top:8px solid var(--c,var(--sea))}
+.daycard h2{margin:4px 0 6px}
+.daycard .go{font-weight:800;color:var(--red)}
+.offline{background:var(--gold);color:#fff;font-weight:800;padding:10px 16px;margin:0;text-align:center}
