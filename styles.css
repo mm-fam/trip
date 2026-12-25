@@ -220,3 +220,4 @@ details.acc.donebox .in{padding:0 12px 10px}
 .spot .tag{display:inline-block;font:800 12px "Nunito Sans",sans-serif;border-radius:999px;padding:3px 10px;margin-bottom:6px}
 .spot .tag.inc{background:var(--green);color:#fff}
 .spot .tag.extra{background:var(--gold);color:#fff}
+.menu ul.dishes{margin:0 0 6px}

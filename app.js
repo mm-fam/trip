@@ -243,9 +243,11 @@ function exploreView() {
   </div></section>`;
 }
 const BACK_EX = ['#explore', 'Explore'];
+// One dish per line. Older content sent each course as one comma-separated line.
+const dishes = v => `<ul class="dots dishes">${(Array.isArray(v) ? v : String(v || '').split(', ')).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
 function menusView() {
   return vhead('Dinner menus', esc(U.menusSub), 'var(--red)', BACK_EX) + `<section><div class="wrap">
-  ${C.menus.map((r, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(r.name)}</summary><div class="in"><p>${esc(r.about)}</p>${r.nights.map(n => `<div class="menu panel" style="margin-bottom:10px"><h3>${esc(n.n)}</h3><h4>Starters</h4><p>${esc(n.apps)}</p><h4>Soups and salads</h4><p>${esc(n.soup)}</p><h4>Mains</h4><p>${esc(n.mains)}</p>${n.dess ? `<h4>Desserts</h4><p>${esc(n.dess)}</p>` : ''}<h4>Kids' menu</h4><p>${esc(n.kids)}</p></div>`).join('')}</div></details>`).join('')}
+  ${C.menus.map((r, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary>${esc(r.name)}</summary><div class="in"><p>${esc(r.about)}</p>${r.nights.map(n => `<div class="menu panel" style="margin-bottom:10px"><h3>${esc(n.n)}</h3><h4>Starters</h4>${dishes(n.apps)}<h4>Soups and salads</h4>${dishes(n.soup)}<h4>Mains</h4>${dishes(n.mains)}${(n.dess && n.dess.length) ? `<h4>Desserts</h4>${dishes(n.dess)}` : ''}<h4>Kids' menu</h4>${dishes(n.kids)}</div>`).join('')}</div></details>`).join('')}
   <p class="note">${esc(U.menusNote)}</p></div></section>`;
 }
 function foodView() {
@@ -369,7 +371,7 @@ function buildIndex() {
   Object.entries(C.polls).forEach(([id, p]) => { const d = C.days.find(x => x.id === p.day); IDX.push({ t: 'Vote: ' + p.q, s: d ? `${d.dow} ${d.d}` : 'Family vote', h: d ? '#day-' + d.id : '#votes', x: p.q + ' ' + p.opts.flat().join(' ') }); });
   C.todo.forEach(t => IDX.push({ t: t.txt, s: 'Before we go · ' + whoTxt(t.w), h: '#todo', x: t.txt + ' ' + whoTxt(t.w) }));
   C.pack.forEach(g => g.items.forEach(([t]) => IDX.push({ t, s: 'Packing · ' + g.h, h: '#pack', x: t + ' ' + g.h })));
-  C.menus.forEach(r => r.nights.forEach(n => IDX.push({ t: `${r.name}: ${n.n}`, s: 'Dinner menu', h: '#menus', x: [r.name, r.about, n.n, n.apps, n.soup, n.mains, n.dess, n.kids].join(' ') })));
+  C.menus.forEach(r => r.nights.forEach(n => IDX.push({ t: `${r.name}: ${n.n}`, s: 'Dinner menu', h: '#menus', x: [r.name, r.about, n.n, n.apps, n.soup, n.mains, n.dess, n.kids].flat().join(' ') })));
   C.food.forEach(([h, t]) => IDX.push({ t: h, s: 'Where to eat', h: '#food', x: h + ' ' + t }));
   (C.spots || []).forEach(x => IDX.push({ t: x.n, s: x.c === 'inc' ? 'Included' : 'Costs extra', h: '#food', x: x.n + ' ' + x.t + (x.c === 'inc' ? ' included free' : ' extra cost coffee drinks') }));
   C.open.forEach(([h, t]) => IDX.push({ t: h, s: 'Still open', h: '#open', x: h + ' ' + t }));
